@@ -1,4 +1,4 @@
-// build.js - Final Version with Image Downloading
+// build.js - Final Version with Greek Localization
 
 const { Client } = require("@notionhq/client");
 const fs = require("fs");
@@ -151,7 +151,7 @@ function generateHtml(questions) {
                 </a>
                 <div class="controls-container">
                     <div class="search-wrapper">
-                         <input type="search" id="search-bar" placeholder="Search in this course...">
+                         <input type="search" id="search-bar" placeholder="Αναζήτα σε αυτό το μάθημα...">
                     </div>
                     <select id="category-filter"></select>
                 </div>
@@ -174,13 +174,12 @@ function generateHtml(questions) {
 
             <main id="quiz-container">
                 <div class="initial-prompt">
-                    <h2>Welcome!</h2>
-                    <p>Please select a course from the dropdown menu above to begin.</p>
+                    <h2>Καλώς ήρθες στο νέο MedPollaplis!</h2>
                 </div>
             </main>
             <div id="pagination-container"></div>
             <footer class="site-footer-main">
-                <p>MedPollaplis Study Tool</p>
+                <p>MedPollaplis Plus</p>
                 <div class="theme-switcher">
                     <button class="theme-dot" data-theme="default" title="light mode" style="background-color: #ffffff; border-color: #dee2e6;"></button>
                     <button class="theme-dot" data-theme="pastel" title="medpol legacy" style="background-color: #f2bac9;"></button>
