@@ -775,17 +775,17 @@ function getJavaScript() {
 
           const prevButton = document.createElement('button');
           prevButton.id = 'prev-btn';
-          prevButton.textContent = 'Previous';
+          prevButton.textContent = 'Προηγούμενη';
           prevButton.disabled = currentPage === 1;
 
           const nextButton = document.createElement('button');
           nextButton.id = 'next-btn';
-          nextButton.textContent = 'Next';
+          nextButton.textContent = 'Επόμενη';
           nextButton.disabled = currentPage === pageCount;
 
           const pageInfo = document.createElement('span');
           pageInfo.id = 'page-info';
-          pageInfo.textContent = \`Page \${currentPage} of \${pageCount}\`;
+          pageInfo.textContent = \`Σελίδα \${currentPage} από \${pageCount}\`;
 
           paginationContainer.innerHTML = '<div class="pagination-controls"></div>';
           paginationContainer.firstChild.append(prevButton, pageInfo, nextButton);
