@@ -159,10 +159,10 @@ function generateHtml(questions) {
             
             <div class="toolbar">
                 <div class="toolbar-left">
-                    <button id="show-all-answers-btn" class="toolbar-btn">Show All Answers</button>
+                    <button id="show-all-answers-btn" class="toolbar-btn">Δείξε όλες τις απαντήσεις</button>
                 </div>
                 <div class="toolbar-right">
-                    <label for="questions-per-page">Questions per page:</label>
+                    <label for="questions-per-page">Ερωτήσεις ανά σελίδα:</label>
                     <select id="questions-per-page">
                         <option value="25">25</option>
                         <option value="50">50</option>
@@ -174,12 +174,11 @@ function generateHtml(questions) {
 
             <main id="quiz-container">
                 <div class="initial-prompt">
-                    <h2>Καλώς ήρθες στο νέο MedPollaplis!</h2>
+                    <h4>Καλώς ήρθες στο νέο MedPollaplis!</h4>
                 </div>
             </main>
             <div id="pagination-container"></div>
             <footer class="site-footer-main">
-                <p>MedPollaplis Plus</p>
                 <div class="theme-switcher">
                     <button class="theme-dot" data-theme="default" title="light mode" style="background-color: #ffffff; border-color: #dee2e6;"></button>
                     <button class="theme-dot" data-theme="pastel" title="medpol legacy" style="background-color: #f2bac9;"></button>
@@ -710,14 +709,14 @@ function getJavaScript() {
 
       // --- Setup ---
       function setupFilters() {
-        const categories = ['Flagged for Review', ...new Set(questionsData.map(q => q.category))];
+        const categories = ['Με σημαιάκια', ...new Set(questionsData.map(q => q.category))];
         categories.sort((a, b) => {
-            if (a === 'Flagged for Review') return -1;
-            if (b === 'Flagged for Review') return 1;
+            if (a === 'Με σημαιάκια') return -1;
+            if (b === 'Με σημαιάκια') return 1;
             return a.localeCompare(b, 'el');
         });
         
-        categoryFilter.innerHTML = '<option value="" selected disabled>Select a course...</option>';
+        categoryFilter.innerHTML = '<option value="" selected disabled>Επίλεξε μάθημα...</option>';
         
         categories.forEach(c => {
             const option = document.createElement('option');
@@ -746,7 +745,7 @@ function getJavaScript() {
           card.dataset.questionId = q.id;
           
           const optionsHtml = q.options.map(opt => \`<li>\${opt}</li>\`).join('');
-          const answerHtml = \`<p>Correct Answer(s): \${q.correctAnswers.join(', ')}</p>\${q.justification ? \`<p>\${q.justification}</p>\` : ''}\`;
+          const answerHtml = \`<p>Σωστή απάντηση: \${q.correctAnswers.join(', ')}</p>\${q.justification ? \`<p>\${q.justification}</p>\` : ''}\`;
           const flagIcon = \`
             <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M5.27292 3.11331C5.1983 2.96937 5.03137 2.875 4.85292 2.875H4.5C4.22386 2.875 4 3.09886 4 3.375V21L5.426 19.911C6.012 19.475 6.76 19.25 7.5 19.25C8.24 19.25 8.988 19.475 9.574 19.911L12 21.822L14.426 19.911C15.012 19.475 15.76 19.25 16.5 19.25C17.24 19.25 17.988 19.475 18.574 19.911L20 21V3.375C20 3.09886 19.7761 2.875 19.5 2.875H19.1471C18.9686 2.875 18.8017 2.96937 18.7271 3.11331L16.5 7.625L14.2729 3.11331C14.1983 2.96937 14.0314 2.875 13.8529 2.875H10.1471C9.96863 2.875 9.8017 2.96937 9.72708 3.11331L7.5 7.625L5.27292 3.11331Z"/>
@@ -761,7 +760,7 @@ function getJavaScript() {
             <p class="question-text">\${q.question}</p>
             <ul class="options-list">\${optionsHtml}</ul>
             \${imageHtml}
-            <button class="show-answer-btn">Show Answer</button>
+            <button class="show-answer-btn">Δείξε απάντηση</button>
             <div class="answer-reveal">\${answerHtml}</div>
           \`;
           quizContainer.appendChild(card);
@@ -798,7 +797,7 @@ function getJavaScript() {
         
         let filtered = [];
 
-        if (selectedCategory === 'Flagged for Review') {
+        if (selectedCategory === 'Με σημαιάκια') {
             filtered = questionsData.filter(q => isFlagged(q.id));
         } else if (selectedCategory) {
             filtered = questionsData.filter(q => q.category === selectedCategory);
@@ -826,14 +825,14 @@ function getJavaScript() {
       });
 
       showAllAnswersBtn.addEventListener('click', () => {
-        const isShowingAll = showAllAnswersBtn.textContent === 'Hide All Answers';
+        const isShowingAll = showAllAnswersBtn.textContent === 'Κρύψε όλες τις απαντήσεις';
         quizContainer.querySelectorAll('.question-card').forEach(card => {
             const btn = card.querySelector('.show-answer-btn');
             const answerDiv = card.querySelector('.answer-reveal');
             answerDiv.style.display = isShowingAll ? 'none' : 'block';
-            btn.textContent = isShowingAll ? 'Show Answer' : 'Hide Answer';
+            btn.textContent = isShowingAll ? 'Δείξε απάντηση' : 'Κρύψε απάντηση';
         });
-        showAllAnswersBtn.textContent = isShowingAll ? 'Show All Answers' : 'Hide All Answers';
+        showAllAnswersBtn.textContent = isShowingAll ? 'Δείξε όλες τις απαντήσεις' : 'Κρύψε όλες τις απαντήσεις';
       });
       
       themeSwitcher.addEventListener('click', (e) => {
@@ -860,7 +859,7 @@ function getJavaScript() {
           const answerDiv = showAnswerBtn.nextElementSibling;
           const isHidden = answerDiv.style.display === 'none' || answerDiv.style.display === '';
           answerDiv.style.display = isHidden ? 'block' : 'none';
-          showAnswerBtn.textContent = isHidden ? 'Hide Answer' : 'Show Answer';
+          showAnswerBtn.textContent = isHidden ? 'Κρύψε απάντηση' : 'Δείξε απάντηση';
         }
 
         if (flagBtn) {
