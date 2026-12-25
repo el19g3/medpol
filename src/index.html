@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedPollaplis+</title>
+    <link rel="icon" type="image/svg+xml" href="logo.svg">
+    <script>
+      try {
+        var savedTheme = localStorage.getItem('medpollaplis-theme');
+        if (savedTheme === 'default' || savedTheme === 'pastel' || savedTheme === 'dark') {
+          document.documentElement.dataset.theme = savedTheme;
+        }
+      } catch (e) {}
+    </script>
+    <link rel="stylesheet" href="style.css?v=__BUILD_VERSION__">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Slab:wght@500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <header class="site-header">
+            <a href="./" class="logo-link">
+                <img src="logo.svg" alt="Λογότυπο MedPollaplis+" class="logo-icon" width="32" height="32">
+                <span class="logo">MedPollaplis+</span>
+            </a>
+            <div class="controls-container">
+                <div class="search-wrapper">
+                    <input
+                        type="search"
+                        id="search-bar"
+                        placeholder="Αναζήτηση σε όλα τα μαθήματα..."
+                        aria-label="Αναζήτηση ερωτήσεων"
+                        autocomplete="off"
+                    >
+                    <button
+                        type="button"
+                        id="search-scope-btn"
+                        class="search-scope-btn"
+                        title="Εναλλαγή εύρους αναζήτησης"
+                        aria-pressed="false"
+                        hidden
+                    >Μάθημα</button>
+                </div>
+                <select id="category-filter" aria-label="Επιλογή μαθήματος">
+                    <option value="" selected disabled>Φόρτωση μαθημάτων...</option>
+                </select>
+            </div>
+        </header>
+
+        <div class="toolbar">
+            <div class="toolbar-left">
+                <button type="button" id="show-all-answers-btn" class="toolbar-btn" disabled>
+                    Δείξε όλες τις απαντήσεις
+                </button>
+                <div id="subfilters" class="subfilters" hidden>
+                    <select id="chapter-filter" class="subfilter-select" aria-label="Φίλτρο κεφαλαίου" hidden></select>
+                    <select id="group-filter" class="subfilter-select" aria-label="Φίλτρο μέρους" hidden></select>
+                </div>
+            </div>
+            <div class="toolbar-right">
+                <span id="results-count" class="results-count" aria-live="polite"></span>
+                <div class="per-page-control">
+                    <label for="questions-per-page">Ερωτήσεις ανά σελίδα:</label>
+                    <select id="questions-per-page">
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="75">75</option>
+                        <option value="100">100</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <main id="quiz-container">
+            <div class="initial-prompt">
+                <h2>Καλώς ήρθες στο MedPollaplis+</h2>
+                <p id="welcome-subtitle">Επίλεξε ένα μάθημα από το μενού ή πληκτρολόγησε στην αναζήτηση για να ψάξεις σε όλες τις ερωτήσεις.</p>
+            </div>
+        </main>
+
+        <nav id="pagination-container" aria-label="Σελιδοποίηση"></nav>
+
+        <footer class="site-footer-main">
+            <div class="theme-switcher" role="group" aria-label="Επιλογή θέματος">
+                <button
+                    type="button"
+                    class="theme-dot"
+                    data-theme="default"
+                    title="Φωτεινό θέμα"
+                    aria-label="Φωτεινό θέμα"
+                    aria-pressed="false"
+                    style="background-color: #ffffff; border-color: #dee2e6;"
+                ></button>
+                <button
+                    type="button"
+                    class="theme-dot"
+                    data-theme="pastel"
+                    title="MedPol Legacy"
+                    aria-label="Θέμα MedPol Legacy"
+                    aria-pressed="false"
+                    style="background-color: #f2bac9;"
+                ></button>
+                <button
+                    type="button"
+                    class="theme-dot"
+                    data-theme="dark"
+                    title="Σκοτεινό θέμα"
+                    aria-label="Σκοτεινό θέμα"
+                    aria-pressed="false"
+                    style="background-color: #1d2125;"
+                ></button>
+            </div>
+        </footer>
+    </div>
+
+    <div
+        id="cookie-banner"
+        class="cookie-banner"
+        role="dialog"
+        aria-live="polite"
+        aria-label="Προτιμήσεις cookies"
+        hidden
+    >
+        <p>Ο ιστότοπος χρησιμοποιεί cookies για ανάλυση επισκεψιμότητας (Google Analytics) και τοπική αποθήκευση για τις προτιμήσεις σου.</p>
+        <div class="cookie-actions">
+            <button type="button" id="cookie-decline-btn" class="cookie-btn cookie-btn-secondary">Απόρριψη</button>
+            <button type="button" id="cookie-accept-btn" class="cookie-btn cookie-btn-primary">Αποδοχή</button>
+        </div>
+    </div>
+
+    <script src="script.js?v=__BUILD_VERSION__" defer></script>
+</body>
+</html>

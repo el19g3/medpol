@@ -1,10 +1,15 @@
 {
   "name": "medpol",
-  "version": "1.0.0",
-  "description": "",
+  "version": "2.0.0",
+  "description": "MedPollaplis+ static medical multiple-choice study site built from Notion",
   "main": "build.js",
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "node build.js",
+    "test": "node --test test/*.test.js",
+    "preview": "node scripts/preview.js"
   },
   "repository": {
     "type": "git",
@@ -19,7 +24,6 @@
   "homepage": "https://github.com/el19g3/medpol#readme",
   "dependencies": {
     "@notionhq/client": "^4.0.1",
-    "dotenv": "^17.2.1",
-    "node-fetch": "^2.7.0"
+    "dotenv": "^17.2.1"
   }
 }
