@@ -27,7 +27,13 @@ async function main() {
 
   console.log("Fetching data from Notion...");
   const notion = new Client({ auth: apiKey });
-  const pages = await fetchDatabasePages(notion, databaseId);
+  const pages = await fetchDatabasePages(notion, databaseId, {
+    onPage: (totalFetched, pageNum) => {
+      if (pageNum % 10 === 0) {
+        console.log(`   ...fetched ${totalFetched} pages (${pageNum} API pages)`);
+      }
+    },
+  });
   console.log(`Fetched ${pages.length} pages from Notion.`);
 
   const { questions, qualityReport } = transformPages(pages);

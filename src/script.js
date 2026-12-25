@@ -55,6 +55,29 @@
       .trim();
   }
 
+  function tokenizeQuery(normalizedQuery) {
+    if (!normalizedQuery) return [];
+    return normalizedQuery.split(" ").filter(Boolean);
+  }
+
+  function matchesTokens(text, tokens) {
+    for (let i = 0; i < tokens.length; i++) {
+      if (!text.includes(tokens[i])) return false;
+    }
+    return true;
+  }
+
+  function shuffleArray(list) {
+    const arr = list.slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = arr[i];
+      arr[i] = arr[j];
+      arr[j] = tmp;
+    }
+    return arr;
+  }
+
   function debounce(fn, delayMs) {
     let timer = null;
     return (...args) => {
@@ -91,6 +114,8 @@
     const searchBar = document.getElementById("search-bar");
     const searchScopeBtn = document.getElementById("search-scope-btn");
     const showAllAnswersBtn = document.getElementById("show-all-answers-btn");
+    const shuffleBtn = document.getElementById("shuffle-btn");
+    const reshuffleBtn = document.getElementById("reshuffle-btn");
     const questionsPerPageSelect = document.getElementById("questions-per-page");
     const subfiltersContainer = document.getElementById("subfilters");
     const chapterFilter = document.getElementById("chapter-filter");
@@ -105,19 +130,23 @@
     let manifest = null;
     const courseBySlug = new Map();
     const courseCache = new Map();
+    const inFlightCourses = new Map();
     const questionById = new Map();
     let searchIndexCache = null;
+    let inFlightSearchIndex = null;
 
     let flaggedIds = loadFlaggedIds();
     let flaggedSet = new Set(flaggedIds);
 
     let selectedCourseSlug = ""; // "", FLAGGED_VALUE, or course slug
     let searchAllCourses = false;
+    let shuffleEnabled = false;
     let currentPage = 1;
     let questionsPerPage = Number.parseInt(questionsPerPageSelect.value, 10) || 25;
 
     // Active result set: either full question objects OR lazy search-index entries
     let activeMode = "welcome"; // "welcome" | "course" | "flagged" | "global-search"
+    let activeBaseQuestions = [];
     let activeQuestions = [];
     let activeSearchEntries = [];
     let activeRequestId = 0;
@@ -216,23 +245,52 @@
       if (courseCache.has(slug)) {
         return courseCache.get(slug);
       }
-      const versionParam = manifest?.version ? `?v=${encodeURIComponent(manifest.version)}` : "";
-      const questions = await fetchJson(`data/courses/${slug}.json${versionParam}`);
-      courseCache.set(slug, questions);
-      for (const q of questions) {
-        questionById.set(q.id, q);
+      if (inFlightCourses.has(slug)) {
+        return inFlightCourses.get(slug);
       }
-      return questions;
+      const versionParam = manifest?.version ? `?v=${encodeURIComponent(manifest.version)}` : "";
+      const promise = fetchJson(`data/courses/${slug}.json${versionParam}`)
+        .then((questions) => {
+          courseCache.set(slug, questions);
+          for (const q of questions) {
+            questionById.set(q.id, q);
+          }
+          return questions;
+        })
+        .finally(() => {
+          inFlightCourses.delete(slug);
+        });
+      inFlightCourses.set(slug, promise);
+      return promise;
     }
 
     async function loadSearchIndex() {
       if (searchIndexCache) {
         return searchIndexCache;
       }
+      if (inFlightSearchIndex) {
+        return inFlightSearchIndex;
+      }
       const versionParam = manifest?.version ? `?v=${encodeURIComponent(manifest.version)}` : "";
-      const index = await fetchJson(`data/search-index.json${versionParam}`);
-      searchIndexCache = index;
-      return index;
+      inFlightSearchIndex = fetchJson(`data/search-index.json${versionParam}`)
+        .then((index) => {
+          // Normalize both compact tuple [id, c, t] and legacy object { id, c, t } entries
+          const normalizedItems = (index.items || []).map((entry) =>
+            Array.isArray(entry)
+              ? { id: entry[0], c: entry[1], t: entry[2] }
+              : entry
+          );
+          searchIndexCache = {
+            version: index.version,
+            courses: index.courses || [],
+            items: normalizedItems,
+          };
+          return searchIndexCache;
+        })
+        .finally(() => {
+          inFlightSearchIndex = null;
+        });
+      return inFlightSearchIndex;
     }
 
     // --- UI Helpers ---
@@ -240,6 +298,25 @@
       showAllAnswersBtn.textContent = "Δείξε όλες τις απαντήσεις";
       showAllAnswersBtn.dataset.showingAll = "false";
       showAllAnswersBtn.disabled = !hasCards;
+    }
+
+    function updateShuffleUi() {
+      const canShuffle =
+        (activeMode === "course" || activeMode === "flagged") && activeBaseQuestions.length > 1;
+      shuffleBtn.disabled = !canShuffle;
+      const isPressed = shuffleEnabled && canShuffle;
+      shuffleBtn.setAttribute("aria-pressed", String(isPressed));
+      reshuffleBtn.hidden = !isPressed;
+    }
+
+    function applyActiveOrder(baseList) {
+      activeBaseQuestions = baseList;
+      activeQuestions = shuffleEnabled && baseList.length > 1 ? shuffleArray(baseList) : baseList;
+      updateShuffleUi();
+    }
+
+    function formatCount(n) {
+      return Number(n || 0).toLocaleString("el-GR");
     }
 
     function updateSearchUi() {
@@ -285,12 +362,14 @@
         chapterFilter.innerHTML = "";
         const allOpt = document.createElement("option");
         allOpt.value = "";
-        allOpt.textContent = "Όλα τα κεφάλαια";
+        allOpt.textContent = `Όλα τα κεφάλαια (${formatCount(course.count)})`;
         chapterFilter.appendChild(allOpt);
+        const chapterCounts = course.chapterCounts || {};
         for (const ch of course.chapters) {
           const opt = document.createElement("option");
           opt.value = ch;
-          opt.textContent = ch;
+          const cnt = chapterCounts[ch];
+          opt.textContent = cnt !== undefined ? `${ch} (${formatCount(cnt)})` : ch;
           chapterFilter.appendChild(opt);
         }
       } else {
@@ -303,17 +382,74 @@
         groupFilter.innerHTML = "";
         const allOpt = document.createElement("option");
         allOpt.value = "";
-        allOpt.textContent = "Όλα τα μέρη";
+        allOpt.textContent = `Όλα τα μέρη (${formatCount(course.count)})`;
         groupFilter.appendChild(allOpt);
+        const groupCounts = course.groupCounts || {};
         for (const grp of course.groups) {
           const opt = document.createElement("option");
           opt.value = grp;
-          opt.textContent = grp;
+          const cnt = groupCounts[grp];
+          opt.textContent = cnt !== undefined ? `${grp} (${formatCount(cnt)})` : grp;
           groupFilter.appendChild(opt);
         }
       } else {
         groupFilter.hidden = true;
         groupFilter.innerHTML = "";
+      }
+    }
+
+    /**
+     * Dynamically updates chapter and group option counts to reflect cross-filtering
+     * (e.g. selecting "Set 1" updates each specialty count to show how many are in Set 1).
+     */
+    function updateDynamicSubfilterCounts(courseQuestions, selectedChapter, selectedGroup, tokens) {
+      const searchFiltered =
+        tokens.length > 0
+          ? courseQuestions.filter((q) => matchesTokens(q.searchText, tokens))
+          : courseQuestions;
+
+      if (!chapterFilter.hidden) {
+        const pool = selectedGroup
+          ? searchFiltered.filter((q) => q.group === selectedGroup)
+          : searchFiltered;
+        const counts = new Map();
+        for (const q of pool) {
+          for (const ch of q.chapters || []) {
+            counts.set(ch, (counts.get(ch) || 0) + 1);
+          }
+        }
+        for (const opt of chapterFilter.options) {
+          if (!opt.value) {
+            opt.textContent = `Όλα τα κεφάλαια (${formatCount(pool.length)})`;
+            opt.disabled = false;
+          } else {
+            const c = counts.get(opt.value) || 0;
+            opt.textContent = `${opt.value} (${formatCount(c)})`;
+            opt.disabled = c === 0 && opt.value !== selectedChapter;
+          }
+        }
+      }
+
+      if (!groupFilter.hidden) {
+        const pool = selectedChapter
+          ? searchFiltered.filter((q) => (q.chapters || []).includes(selectedChapter))
+          : searchFiltered;
+        const counts = new Map();
+        for (const q of pool) {
+          if (q.group) {
+            counts.set(q.group, (counts.get(q.group) || 0) + 1);
+          }
+        }
+        for (const opt of groupFilter.options) {
+          if (!opt.value) {
+            opt.textContent = `Όλα τα μέρη (${formatCount(pool.length)})`;
+            opt.disabled = false;
+          } else {
+            const c = counts.get(opt.value) || 0;
+            opt.textContent = `${opt.value} (${formatCount(c)})`;
+            opt.disabled = c === 0 && opt.value !== selectedGroup;
+          }
+        }
       }
     }
 
@@ -345,6 +481,19 @@
         }
       }
 
+      // Place semester-less courses (e.g. Εσωτερική Παθολογία) at the top for quick access
+      if (withoutSemester.length > 0) {
+        const generalGroup = document.createElement("optgroup");
+        generalGroup.label = "Γενικά μαθήματα";
+        for (const course of withoutSemester) {
+          const opt = document.createElement("option");
+          opt.value = course.slug;
+          opt.textContent = `${course.name} (${formatCount(course.count)})`;
+          generalGroup.appendChild(opt);
+        }
+        categoryFilter.appendChild(generalGroup);
+      }
+
       for (const semester of manifest.semesters) {
         const list = bySemester.get(semester);
         if (!list || list.length === 0) continue;
@@ -355,30 +504,20 @@
         for (const course of list) {
           const opt = document.createElement("option");
           opt.value = course.slug;
-          opt.textContent = `${course.name} (${course.count})`;
+          opt.textContent = `${course.name} (${formatCount(course.count)})`;
           groupEl.appendChild(opt);
         }
         categoryFilter.appendChild(groupEl);
-      }
-
-      if (withoutSemester.length > 0) {
-        const otherGroup = document.createElement("optgroup");
-        otherGroup.label = "Άλλα μαθήματα";
-        for (const course of withoutSemester) {
-          const opt = document.createElement("option");
-          opt.value = course.slug;
-          opt.textContent = `${course.name} (${course.count})`;
-          otherGroup.appendChild(opt);
-        }
-        categoryFilter.appendChild(otherGroup);
       }
     }
 
     function renderWelcome() {
       activeMode = "welcome";
+      activeBaseQuestions = [];
       activeQuestions = [];
       activeSearchEntries = [];
       resetShowAllButton(false);
+      updateShuffleUi();
       resultsCountEl.textContent = "";
       paginationContainer.innerHTML = "";
       quizContainer.innerHTML = "";
@@ -770,6 +909,31 @@
     }
 
     // --- Pagination & Rendering ---
+    function buildPageRange(current, total) {
+      if (total <= 7) {
+        return Array.from({ length: total }, (_, idx) => idx + 1);
+      }
+      const pages = new Set([1, total, current - 1, current, current + 1]);
+      if (current <= 3) {
+        pages.add(2);
+        pages.add(3);
+        pages.add(4);
+      } else if (current >= total - 2) {
+        pages.add(total - 3);
+        pages.add(total - 2);
+        pages.add(total - 1);
+      }
+      const sorted = [...pages].filter((p) => p >= 1 && p <= total).sort((a, b) => a - b);
+      const output = [];
+      for (let i = 0; i < sorted.length; i++) {
+        if (i > 0 && sorted[i] - sorted[i - 1] > 1) {
+          output.push("ellipsis");
+        }
+        output.push(sorted[i]);
+      }
+      return output;
+    }
+
     function renderPagination(totalItems) {
       paginationContainer.innerHTML = "";
       const pageCount = Math.ceil(totalItems / questionsPerPage);
@@ -783,18 +947,66 @@
       prevBtn.id = "prev-btn";
       prevBtn.textContent = "Προηγούμενη";
       prevBtn.disabled = currentPage <= 1;
+      controls.appendChild(prevBtn);
 
-      const pageInfo = document.createElement("span");
-      pageInfo.id = "page-info";
-      pageInfo.textContent = `Σελίδα ${currentPage} από ${pageCount}`;
+      for (const item of buildPageRange(currentPage, pageCount)) {
+        if (item === "ellipsis") {
+          const dots = document.createElement("span");
+          dots.className = "page-ellipsis";
+          dots.setAttribute("aria-hidden", "true");
+          dots.textContent = "…";
+          controls.appendChild(dots);
+        } else {
+          const pageBtn = document.createElement("button");
+          pageBtn.type = "button";
+          pageBtn.className = `page-btn${item === currentPage ? " active" : ""}`;
+          pageBtn.dataset.page = String(item);
+          pageBtn.textContent = String(item);
+          if (item === currentPage) {
+            pageBtn.setAttribute("aria-current", "page");
+          }
+          controls.appendChild(pageBtn);
+        }
+      }
 
       const nextBtn = document.createElement("button");
       nextBtn.type = "button";
       nextBtn.id = "next-btn";
       nextBtn.textContent = "Επόμενη";
       nextBtn.disabled = currentPage >= pageCount;
+      controls.appendChild(nextBtn);
 
-      controls.append(prevBtn, pageInfo, nextBtn);
+      if (pageCount > 5) {
+        const jumpForm = document.createElement("form");
+        jumpForm.className = "page-jump-form";
+        jumpForm.dataset.pageCount = String(pageCount);
+
+        const jumpLabel = document.createElement("label");
+        jumpLabel.htmlFor = "page-jump-input";
+        jumpLabel.textContent = "Σελίδα:";
+
+        const jumpInput = document.createElement("input");
+        jumpInput.type = "number";
+        jumpInput.id = "page-jump-input";
+        jumpInput.className = "page-jump-input";
+        jumpInput.min = "1";
+        jumpInput.max = String(pageCount);
+        jumpInput.value = String(currentPage);
+        jumpInput.setAttribute("aria-label", `Μετάβαση σε σελίδα (1 έως ${pageCount})`);
+
+        const totalSpan = document.createElement("span");
+        totalSpan.className = "page-jump-total";
+        totalSpan.textContent = `/ ${pageCount}`;
+
+        const jumpBtn = document.createElement("button");
+        jumpBtn.type = "submit";
+        jumpBtn.className = "page-jump-btn";
+        jumpBtn.textContent = "Πήγαινε";
+
+        jumpForm.append(jumpLabel, jumpInput, totalSpan, jumpBtn);
+        controls.appendChild(jumpForm);
+      }
+
       paginationContainer.appendChild(controls);
     }
 
@@ -895,15 +1107,18 @@
 
       const requestId = ++activeRequestId;
       const normalizedQuery = normalizeGreek(searchBar.value);
+      const searchTokens = tokenizeQuery(normalizedQuery);
 
       // 1. Global Search Mode: either no course selected + query, OR scope toggle is "Όλα" + query
       const shouldGlobalSearch =
-        normalizedQuery.length > 0 &&
+        searchTokens.length > 0 &&
         ((!selectedCourseSlug) ||
           (selectedCourseSlug !== FLAGGED_VALUE && searchAllCourses));
 
       if (shouldGlobalSearch) {
         activeMode = "global-search";
+        activeBaseQuestions = [];
+        updateShuffleUi();
         subfiltersContainer.hidden = true;
         if (!searchIndexCache) {
           renderLoading("Φόρτωση ευρετηρίου αναζήτησης...");
@@ -912,7 +1127,9 @@
           const index = await loadSearchIndex();
           if (requestId !== activeRequestId) return;
 
-          activeSearchEntries = index.items.filter((item) => item.t.includes(normalizedQuery));
+          activeSearchEntries = index.items.filter((item) =>
+            matchesTokens(item.t, searchTokens)
+          );
           await renderCurrentPage();
         } catch {
           if (requestId !== activeRequestId) return;
@@ -935,7 +1152,7 @@
         activeMode = "flagged";
         subfiltersContainer.hidden = true;
         if (flaggedSet.size === 0) {
-          activeQuestions = [];
+          applyActiveOrder([]);
           await renderCurrentPage();
           return;
         }
@@ -967,10 +1184,10 @@
           }
 
           let list = orderedIds.map((id) => questionById.get(id)).filter(Boolean);
-          if (normalizedQuery) {
-            list = list.filter((q) => q.searchText.includes(normalizedQuery));
+          if (searchTokens.length > 0) {
+            list = list.filter((q) => matchesTokens(q.searchText, searchTokens));
           }
-          activeQuestions = list;
+          applyActiveOrder(list);
           await renderCurrentPage();
         } catch {
           if (requestId !== activeRequestId) return;
@@ -996,6 +1213,8 @@
         const selectedChapter = chapterFilter.hidden ? "" : chapterFilter.value;
         const selectedGroup = groupFilter.hidden ? "" : groupFilter.value;
 
+        updateDynamicSubfilterCounts(courseQuestions, selectedChapter, selectedGroup, searchTokens);
+
         let filtered = courseQuestions;
         if (selectedChapter) {
           filtered = filtered.filter((q) => (q.chapters || []).includes(selectedChapter));
@@ -1003,11 +1222,11 @@
         if (selectedGroup) {
           filtered = filtered.filter((q) => q.group === selectedGroup);
         }
-        if (normalizedQuery) {
-          filtered = filtered.filter((q) => q.searchText.includes(normalizedQuery));
+        if (searchTokens.length > 0) {
+          filtered = filtered.filter((q) => matchesTokens(q.searchText, searchTokens));
         }
 
-        activeQuestions = filtered;
+        applyActiveOrder(filtered);
         await renderCurrentPage();
       } catch {
         if (requestId !== activeRequestId) return;
@@ -1050,6 +1269,21 @@
       renderCurrentPage();
     });
 
+    shuffleBtn.addEventListener("click", () => {
+      if (shuffleBtn.disabled) return;
+      shuffleEnabled = !shuffleEnabled;
+      currentPage = 1;
+      applyActiveOrder(activeBaseQuestions);
+      renderCurrentPage();
+    });
+
+    reshuffleBtn.addEventListener("click", () => {
+      if (!shuffleEnabled || activeBaseQuestions.length <= 1) return;
+      currentPage = 1;
+      applyActiveOrder(activeBaseQuestions);
+      renderCurrentPage();
+    });
+
     showAllAnswersBtn.addEventListener("click", () => {
       const cards = quizContainer.querySelectorAll(".question-card");
       if (cards.length === 0) return;
@@ -1070,16 +1304,36 @@
 
     paginationContainer.addEventListener("click", (e) => {
       const btn = e.target.closest("button");
-      if (!btn || btn.disabled) return;
+      if (!btn || btn.disabled || btn.type === "submit") return;
 
       if (btn.id === "next-btn") {
         currentPage++;
       } else if (btn.id === "prev-btn") {
         currentPage--;
+      } else if (btn.dataset.page) {
+        const target = Number.parseInt(btn.dataset.page, 10);
+        if (!Number.isFinite(target) || target === currentPage) return;
+        currentPage = target;
       } else {
         return;
       }
 
+      renderCurrentPage();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    paginationContainer.addEventListener("submit", (e) => {
+      const form = e.target.closest(".page-jump-form");
+      if (!form) return;
+      e.preventDefault();
+
+      const input = form.querySelector(".page-jump-input");
+      const maxPages = Number.parseInt(form.dataset.pageCount, 10) || 1;
+      const requested = Number.parseInt(input?.value, 10);
+      if (!Number.isFinite(requested)) return;
+
+      const clamped = Math.min(Math.max(1, requested), maxPages);
+      currentPage = clamped;
       renderCurrentPage();
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
@@ -1102,7 +1356,9 @@
           saveFlagged();
 
           if (activeMode === "flagged") {
+            activeBaseQuestions = activeBaseQuestions.filter((item) => item.id !== q.id);
             activeQuestions = activeQuestions.filter((item) => item.id !== q.id);
+            updateShuffleUi();
             renderCurrentPage();
           }
         } else {

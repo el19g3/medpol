@@ -81,13 +81,20 @@ test("prepareOutputDir wipes stale files and writeSiteFiles generates split JSON
     assert.equal(manifest.courses[1].name, "Παιδοχειρουργική");
     assert.deepEqual(manifest.courses[1].chapters, ["Κεφ 1"]);
     assert.deepEqual(manifest.courses[1].groups, ["1∘ μέρος"]);
+    assert.deepEqual(manifest.courses[1].chapterCounts, { "Κεφ 1": 1 });
+    assert.deepEqual(manifest.courses[1].groupCounts, { "1∘ μέρος": 1 });
 
-    // Check per-course JSON & search-index.json
+    // Check per-course JSON & compact tuple search-index.json
     const searchIndex = JSON.parse(
       fs.readFileSync(path.join(tmpOut, "data", "search-index.json"), "utf8")
     );
     assert.equal(searchIndex.items.length, 2);
     assert.equal(searchIndex.courses.length, 2);
+    assert.ok(Array.isArray(searchIndex.items[0]));
+    assert.equal(searchIndex.items[0].length, 3);
+    assert.equal(searchIndex.items[0][0], "id-2");
+    assert.equal(searchIndex.items[0][1], 0);
+    assert.ok(searchIndex.items[0][2].includes("ερωτηση 4ου"));
 
     const firstCourseSlug = manifest.courses[0].slug;
     const courseData = JSON.parse(

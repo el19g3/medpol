@@ -776,15 +776,15 @@ main {
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: 0.45rem;
 }
 
 .pagination-controls button {
   background-color: var(--card-background-solid);
   color: var(--primary-color);
   border: 1px solid var(--light-gray);
-  padding: 0.68rem 1.35rem;
-  font-size: 0.95rem;
+  padding: 0.58rem 1rem;
+  font-size: 0.92rem;
   font-weight: 700;
   font-family: var(--font-primary);
   border-radius: 8px;
@@ -803,11 +803,96 @@ main {
   cursor: not-allowed;
 }
 
-#page-info {
-  display: inline-block;
-  min-width: 130px;
+.pagination-controls .page-btn {
+  min-width: 2.35rem;
+  padding: 0.55rem 0.7rem;
+}
+
+.pagination-controls .page-btn.active {
+  background-color: var(--primary-color);
+  border-color: var(--primary-color);
+  color: #ffffff;
+}
+
+.page-ellipsis {
+  padding: 0 0.25rem;
+  color: var(--muted-text);
+  font-weight: 600;
+  user-select: none;
+}
+
+.page-jump-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: 0.5rem;
+  padding-left: 0.65rem;
+  border-left: 1px solid var(--light-gray);
+  font-size: 0.88rem;
+  color: var(--muted-text);
+}
+
+.page-jump-input {
+  width: 4.1rem;
+  padding: 0.46rem 0.5rem;
+  border-radius: 7px;
+  border: 1px solid var(--light-gray);
+  background-color: var(--card-background-solid);
+  color: var(--heading-color);
+  font-family: var(--font-primary);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.page-jump-input:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 20%, transparent);
+}
+
+.page-jump-total {
   font-weight: 600;
   color: var(--heading-color);
+}
+
+.pagination-controls .page-jump-btn {
+  padding: 0.48rem 0.8rem;
+  font-size: 0.86rem;
+}
+
+#page-info {
+  display: inline-block;
+  min-width: 110px;
+  font-weight: 600;
+  color: var(--heading-color);
+}
+
+.shuffle-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+#shuffle-btn[aria-pressed="true"] {
+  background-color: var(--primary-color);
+  border-color: var(--primary-color);
+  color: #ffffff;
+}
+
+#shuffle-btn[aria-pressed="true"]:hover:not(:disabled) {
+  background-color: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+
+.toolbar-btn-icon {
+  padding: 0.6rem 0.78rem;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.toolbar-btn-icon[hidden] {
+  display: none;
 }
 
 /* --- FOOTER & THEMES --- */
@@ -988,7 +1073,25 @@ main {
   }
 
   .pagination-controls button {
-    padding: 0.6rem 1rem;
+    padding: 0.52rem 0.8rem;
+  }
+
+  .page-jump-form {
+    width: 100%;
+    justify-content: center;
+    margin-left: 0;
+    padding-left: 0;
+    padding-top: 0.5rem;
+    border-left: none;
+    border-top: 1px solid var(--light-gray);
+  }
+
+  .shuffle-controls {
+    width: 100%;
+  }
+
+  .shuffle-controls #shuffle-btn {
+    flex: 1;
   }
 
   .cookie-banner {

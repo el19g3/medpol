@@ -54,6 +54,24 @@
                 <button type="button" id="show-all-answers-btn" class="toolbar-btn" disabled>
                     Δείξε όλες τις απαντήσεις
                 </button>
+                <div class="shuffle-controls">
+                    <button
+                        type="button"
+                        id="shuffle-btn"
+                        class="toolbar-btn"
+                        aria-pressed="false"
+                        title="Τυχαία σειρά ερωτήσεων"
+                        disabled
+                    >Τυχαία σειρά</button>
+                    <button
+                        type="button"
+                        id="reshuffle-btn"
+                        class="toolbar-btn toolbar-btn-icon"
+                        title="Νέο ανακάτεμα"
+                        aria-label="Νέο ανακάτεμα ερωτήσεων"
+                        hidden
+                    >↻</button>
+                </div>
                 <div id="subfilters" class="subfilters" hidden>
                     <select id="chapter-filter" class="subfilter-select" aria-label="Φίλτρο κεφαλαίου" hidden></select>
                     <select id="group-filter" class="subfilter-select" aria-label="Φίλτρο μέρους" hidden></select>
